@@ -141,6 +141,7 @@ void insert(struct Index *index, void *value) {
     }
 
     if (index->size == index->capacity) {
+        // TODO call reallocate()
         // for now we can't handle extending the size of the index
         return;
     }
@@ -176,5 +177,9 @@ void insert(struct Index *index, void *value) {
     entries[insertionIndex].key = key;
 
     index->size++;
+}
+
+static struct Entry *reallocate(struct Entry *existing) {
+    return NULL;
 }
 
