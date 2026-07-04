@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "index.h"
 
+// Simple key function
 static int naiveHash(char *str) {
     int hash = 0;
     int i = 0;
@@ -34,18 +35,15 @@ int main() {
 
     printIndex(&index);
 
-    int key = naiveHash(value1);
+    //int key = naiveHash(value1);
+    int key = naiveHash(value3);
 
-    // TODO don't expose binarySearch, instead provide a better lib function
-    struct BSResult result = binarySearch(&index, key);
-
-    if (!result.found) {
+    void *result = get(&index, key);
+    if (result == NULL) {
         printf("No match\n");
     }
     else {
-        // TODO don't expose index.entries as the lib wants control of it; instead provide a better lib function for searching which just returns the void* result
-        struct Entry entry = index.entries[result.index];
-        char *val = (char*)entry.value;
+        char *val = (char*)result;
         printf("Found value! %s\n", val);
     }
 

@@ -14,12 +14,7 @@ struct Index {
     int capacity;
 };
 
-struct BSResult {
-    int found; 
-    int index;
-};
-
-struct BSResult binarySearch(struct Index *index, int key);
+void *get(struct Index *index, int key);
 
 void init(struct Index *index, int initialCapacity);
 

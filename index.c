@@ -2,7 +2,12 @@
 #include <stdlib.h>
 #include "index.h"
 
-struct BSResult binarySearch(struct Index *index, int key) {
+struct BSResult {
+    int found;
+    int index;
+};
+
+static struct BSResult binarySearch(struct Index *index, int key) {
     if(index->size == 0) {
         struct BSResult result;
         result.found = FALSE;
@@ -163,6 +168,16 @@ void insert(struct Index *index, int key, void *value) {
     entries[insertionIndex].key = key;
 
     index->size++;
+}
+
+void *get(struct Index *index, int key) {
+    struct BSResult res = binarySearch(index, key);
+    if (res.found == TRUE) {
+        return index->entries[res.index].value;
+    }
+    else {
+        return NULL;
+    }
 }
 
 static struct Entry *reallocate(struct Entry *existing) {
