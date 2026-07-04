@@ -2,19 +2,6 @@
 #include <stdlib.h>
 #include "index.h"
 
-int naiveHash(char *str) {
-    int hash = 0;
-    int i = 0;
-    while(1) {
-        int c = str[i];
-        if(c == '\0') {
-            return hash;
-        }
-        hash += c;
-        i++;
-    }
-}
-
 struct BSResult binarySearch(struct Index *index, int key) {
     if(index->size == 0) {
         struct BSResult result;
@@ -131,8 +118,7 @@ void printIndex(struct Index *index) {
     }
 }
 
-void insert(struct Index *index, void *value) {
-    int key = naiveHash((char*)value);
+void insert(struct Index *index, int key, void *value) {
     // TODO copying result onto the stack; an issue?
     struct BSResult result = binarySearch(index, key);
     if (result.found == TRUE) {

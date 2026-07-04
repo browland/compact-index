@@ -19,8 +19,6 @@ struct BSResult {
     int index;
 };
 
-int naiveHash(char *str);
-
 struct BSResult binarySearch(struct Index *index, int key);
 
 void init(struct Index *index, int initialCapacity);
@@ -29,4 +27,4 @@ void destroy(struct Index *index);
 
 void printIndex(struct Index *index);
 
-void insert(struct Index *index, void *value);
+void insert(struct Index *index, int key, void *value);

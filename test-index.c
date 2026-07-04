@@ -2,6 +2,19 @@
 #include <stdlib.h>
 #include "index.h"
 
+static int naiveHash(char *str) {
+    int hash = 0;
+    int i = 0;
+    while(1) {
+        int c = str[i];
+        if(c == '\0') {
+            return hash;
+        }
+        hash += c;
+        i++;
+    }
+}
+
 int main() {
     // We control the lifetime of the index on the stack, so is automatically deallocated when main() terminates
     // We pass the address of our struct into the index lib and it manages the internals.
@@ -12,17 +25,19 @@ int main() {
     struct Index index;
     init(&index, 10);
 
-    insert(&index, "hi 2");
-    insert(&index, "hi 4");
-    insert(&index, "hi 3");
-    insert(&index, "hi 1");
+    char *value1 = "hi 2";
+    char *value2 = "hi 4";
+    char *value3 = "hi 3";
+    insert(&index, naiveHash(value1), value1);
+    insert(&index, naiveHash(value2), value2);
+    insert(&index, naiveHash(value3), value3);
 
     printIndex(&index);
 
-    int myHash = naiveHash("hi 2");
+    int key = naiveHash(value1);
 
     // TODO don't expose binarySearch, instead provide a better lib function
-    struct BSResult result = binarySearch(&index, myHash);
+    struct BSResult result = binarySearch(&index, key);
 
     if (!result.found) {
         printf("No match\n");
