@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "index.h"
 
 // Simple key function
@@ -24,19 +25,28 @@ int main() {
     // Arguably we shouldn't expose `index.entries` for this reason (use opaque struct/type via typedef) and enforce using `Index` variables as just a handle for calling functions
     // (as we already are)..
     struct Index index;
-    init(&index, 10);
+    init(&index, 3);
 
-    char *value1 = "hi 2";
-    char *value2 = "hi 4";
-    char *value3 = "hi 3";
-    insert(&index, naiveHash(value1), value1);
-    insert(&index, naiveHash(value2), value2);
-    insert(&index, naiveHash(value3), value3);
+    // test reallocate
+    char buff[5];
+    for (int i=0; i<5; i++) {
+        snprintf(buff, 5, "hi %d", i);
+        char *copy = strdup(buff);
+        printf("%s\n", copy);
+        insert(&index, naiveHash(copy), copy);
+    }
+
+    //char *value1 = "hi 2";
+    //char *value2 = "hi 4";
+    //char *value3 = "hi 3";
+    //insert(&index, naiveHash(value1), value1);
+    //insert(&index, naiveHash(value2), value2);
+    //insert(&index, naiveHash(value3), value3);
 
     printIndex(&index);
 
     //int key = naiveHash(value1);
-    int key = naiveHash(value3);
+    int key = naiveHash("hi 1");
 
     void *result = get(&index, key);
     if (result == NULL) {

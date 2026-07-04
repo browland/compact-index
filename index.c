@@ -123,18 +123,36 @@ void printIndex(struct Index *index) {
     }
 }
 
+
+static struct Entry *reallocate(struct Index *index) {
+    // Create new dynamic array with double the size of existing
+    int newCapacity = index->capacity * 2;
+    struct Entry *newEntries = malloc(newCapacity * sizeof(struct Entry));
+
+    // Copy over elements
+    struct Entry *oldEntries = index->entries;
+    for (int i=0; i<index->size; i++) {
+        newEntries[i] = oldEntries[i];
+    }
+    
+    // Update index
+    index->entries = newEntries;
+    index->capacity = newCapacity;
+
+    return NULL;
+}
+
 void insert(struct Index *index, int key, void *value) {
     // TODO copying result onto the stack; an issue?
     struct BSResult result = binarySearch(index, key);
     if (result.found == TRUE) {
         // for now we aren't handling duplicate keys
+        printf("ERROR: Returning early because we have a duplicate key (not yet handled)\n");
         return;
     }
 
     if (index->size == index->capacity) {
-        // TODO call reallocate()
-        // for now we can't handle extending the size of the index
-        return;
+        reallocate(index);
     }
 
     int insertionIndex = result.index;
@@ -142,13 +160,6 @@ void insert(struct Index *index, int key, void *value) {
     struct Entry *entries = index->entries;
 
     if(entries[insertionIndex].populated == TRUE) {
-        // TODO We need to shunt all the entries at higher indices up by one, otherwise we clobber the one at the index we're inserting into
-        //      But we actually need to do it in reverse order
-        if (entries[(index->capacity)-1].populated == TRUE) {
-            printf("Index full!\n");
-            return;
-        }
-
         // Shunt entries at the insertion index or higher, up by one
         // We need to do this in reverse order to avoid clobbering the entry above this one (if we did it in increasing index order)
         for (int i=(index->capacity)-1; i>=insertionIndex; i--) {
@@ -162,7 +173,7 @@ void insert(struct Index *index, int key, void *value) {
             }
         }
     }
-    
+
     entries[insertionIndex].populated = TRUE;
     entries[insertionIndex].value = value;
     entries[insertionIndex].key = key;
@@ -180,7 +191,4 @@ void *get(struct Index *index, int key) {
     }
 }
 
-static struct Entry *reallocate(struct Entry *existing) {
-    return NULL;
-}
 
