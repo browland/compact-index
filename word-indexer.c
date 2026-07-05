@@ -57,7 +57,7 @@ void handleLine(char *line, int len) {
 
             char *wordCopy = strdup(wordBuff);
             // TODO index it
-            printf("Extracted word %s\n", wordCopy);
+            //printf("Extracted word %s\n", wordCopy);
             handleWord(wordCopy, strlen(wordCopy));
 
             wordBuffPos = 0;
@@ -77,7 +77,7 @@ int main() {
         return -1;
     }
 
-    printf("Opened OK: %s\n", fileName);
+    //printf("Opened OK: %s\n", fileName);
 
 
     init(&sindex, 1000);

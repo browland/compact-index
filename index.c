@@ -17,6 +17,13 @@ static struct BSResult binarySearch(struct Index *index, int key) {
 
     int lowIndex = 0;
     int highIndex = index->size-1;
+    //
+    // fix bug where we consider the empty elements at the end as part of our partition; should never be under consideration
+    // We know there's at least one element as we check that at the start of insert()
+    while (index->entries[highIndex].populated == FALSE) {
+        // slide highIndex backwards until we hit a populated entry
+        highIndex--;
+    }
     
     while(1) {
         // base case 1 (we end up with 1 index in our partition)
@@ -80,7 +87,8 @@ static struct BSResult binarySearch(struct Index *index, int key) {
             }
         }
 
-        // We have more than 1 or 2 elements in this partition so we pick a midpoint and repeat with the appropriate partition wrt that midpoint
+
+        // Otherwise we have more than 1 or 2 elements in this partition so we pick a midpoint and repeat with the appropriate partition wrt that midpoint
         int midIndex = lowIndex + (highIndex-lowIndex) / 2;  
         struct Entry midValue = index->entries[midIndex];
 
@@ -153,8 +161,9 @@ static struct Entry *reallocate(struct Index *index) {
 }
 
 void insert(struct Index *index, int key, void *value, int size) {
-    printf("Insert with key %d and value %s\n", key, (char*)value);
     struct BSResult result = binarySearch(index, key);
+    printf("Insert with key %d and value [%s] allocated to index %d\n", key, (char*)value, result.index);
+
 
     if (index->size == index->capacity) {
         reallocate(index);
@@ -163,6 +172,12 @@ void insert(struct Index *index, int key, void *value, int size) {
     int insertionIndex = result.index;
 
     struct Entry *entries = index->entries;
+    // temp debug logging
+    printf("keys: ");
+    for (int k=0; k<index->size; k++) {
+        printf("%d, ", entries[k].key);
+    }
+    printf("\n");
 
     // If the selected index is already populated with another value then we need to slide the values up to allow insertion of new value here
     if(entries[insertionIndex].populated == TRUE && key!=entries[insertionIndex].key) {
