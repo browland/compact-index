@@ -1,1 +1,3 @@
-gcc index.h index.c test-index.c
+gcc index.h index.c \
+    word-indexer.c
+    #test-index.c \
