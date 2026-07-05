@@ -6,7 +6,7 @@
 
 char * fileName = "./pg2701.txt";
 // init index
-struct SIndex sindex;
+struct Index sindex;
 
 // Simple key function
 static int naiveHash(char *str) {

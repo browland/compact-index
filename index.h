@@ -13,18 +13,18 @@ struct Entry {
     struct IndexedValue *indexedValues;
 };
 
-struct SIndex {
+struct Index {
     struct Entry *entries;
     int size;
     int capacity;
 };
 
-struct Entry get(struct SIndex *index, int key);
+struct Entry get(struct Index *index, int key);
 
-void init(struct SIndex *index, int initialCapacity);
+void init(struct Index *index, int initialCapacity);
 
-void destroy(struct SIndex *index);
+void destroy(struct Index *index);
 
-void printIndex(struct SIndex *index);
+void printIndex(struct Index *index);
 
-void insert(struct SIndex *index, int key, void *value, int size);
+void insert(struct Index *index, int key, void *value, int size);
