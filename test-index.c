@@ -33,7 +33,6 @@ int main() {
     for (int i=0; i<5; i++) {
         snprintf(buff, 5, "hi %d", i);
         char *copy = strdup(buff);
-        printf("%s\n", copy);
         insert(&index, naiveHash(copy), copy, strlen(copy)+1);  // we add 1 to size as we should include null terminator since we're storing generic objects
     }
 
@@ -50,15 +49,15 @@ int main() {
     //int key = naiveHash(value1);
     int key = naiveHash("hi 1");
 
-    struct GetResult result = get(&index, key);
-    if (result.entries == NULL) {
+    struct Entry foundEntry = get(&index, key);
+    if (foundEntry.indexedValues == NULL) {
         printf("No match\n");
     }
     else {
-        printf("Size of results: %d\n", result.size);
-        for (int i=0; i<result.size; i++) {
-            struct Entry resEntry = result.entries[i];
-            char *val = (char*)resEntry.value;
+        printf("Size of results: %d\n", foundEntry.size);
+        for (int i=0; i<foundEntry.size; i++) {
+            struct IndexedValue indexedValue = foundEntry.indexedValues[i];
+            char *val = (char*)indexedValue.value;
             printf("Result %d: %s\n", i, val);
         }
     }

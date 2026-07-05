@@ -118,8 +118,17 @@ void destroy(struct Index *index) {
 void printIndex(struct Index *index) {
     printf("Index contents...\n");
     struct Entry *entries = index->entries;
-    for(int i=0; i<index->size; i++) {
-        printf("Key: %d, Value: %s, Size: %d\n", entries[i].key, (char*)(entries[i].value), entries[i].size);
+    for (int i=0; i<index->size; i++) {
+        struct Entry entry = index->entries[i];
+        if (entry.populated == FALSE) {
+            continue;
+        }
+        printf("Key: %d, Indexed values size: %d\n", entries[i].key, entry.size);
+
+        struct IndexedValue *values = entry.indexedValues;
+        for (int j=0; j<entry.size; j++) {
+            printf("\tValue: %s, Size: %d\n", (char*)(values[j].value), values[j].size);
+        }
     }
 }
 
@@ -135,20 +144,17 @@ static struct Entry *reallocate(struct Index *index) {
         newEntries[i] = oldEntries[i];
     }
     
-    // Update index
+    // Update index (index->size is already correct)
     index->entries = newEntries;
     index->capacity = newCapacity;
 
+    // TODO return NULL?
     return NULL;
 }
 
 void insert(struct Index *index, int key, void *value, int size) {
+    printf("Insert with key %d and value %s\n", key, (char*)value);
     struct BSResult result = binarySearch(index, key);
-    if (result.found == TRUE) {
-        // TODO for now we aren't handling duplicate keys
-        printf("ERROR: Returning early because we have a duplicate key (not yet handled)\n");
-        return;
-    }
 
     if (index->size == index->capacity) {
         reallocate(index);
@@ -158,15 +164,17 @@ void insert(struct Index *index, int key, void *value, int size) {
 
     struct Entry *entries = index->entries;
 
-    if(entries[insertionIndex].populated == TRUE) {
+    // If the selected index is already populated with another value then we need to slide the values up to allow insertion of new value here
+    if(entries[insertionIndex].populated == TRUE && key!=entries[insertionIndex].key) {
         // Shunt entries at the insertion index or higher, up by one
         // We need to do this in reverse order to avoid clobbering the entry above this one (if we did it in increasing index order)
         for (int i=(index->capacity)-1; i>=insertionIndex; i--) {
             if (entries[i].populated == TRUE) {
                 // fill new slot
+                // TODO just copy the whole struct over?
                 entries[i+1].populated = TRUE;
                 entries[i+1].key = entries[i].key; 
-                entries[i+1].value = entries[i].value;
+                entries[i+1].indexedValues = entries[i].indexedValues;
                 entries[i+1].size = entries[i].size;
                 // mark old slot as empty
                 entries[i].populated = FALSE;
@@ -175,25 +183,56 @@ void insert(struct Index *index, int key, void *value, int size) {
     }
 
     entries[insertionIndex].populated = TRUE;
-    entries[insertionIndex].value = value;
     entries[insertionIndex].key = key;
-    entries[insertionIndex].size = size;
+
+    // If this is the first value inserted with this key then we need to dynamically allocate
+    // storage for the values
+    if (entries[insertionIndex].size == 0) {
+        //printf("HERE 1\n");
+        //printf("about to malloc! (%lu bytes)\n", 10 * sizeof(struct IndexedValue));
+        struct IndexedValue *indexedValues = (struct IndexedValue*)malloc(10 * sizeof(struct IndexedValue));
+        if(indexedValues == 0) {
+            //printf("FAiled to allocate!\n");
+        }
+        else {
+            //printf("Allocated okay (%lu bytes)\n", 10 * sizeof(struct IndexedValue));
+        }
+        indexedValues[0].value = value;
+        indexedValues[0].size = size;
+
+        entries[insertionIndex].size = 1;
+        entries[insertionIndex].indexedValues = indexedValues;
+    }
+    else {
+        //printf("HERE 2 (size is %d)\n", entries[insertionIndex].size);
+        // Need to append to existing array of IndexedValue
+        // TODO need a reallocate for this too!
+        struct IndexedValue *indexedValues = entries[insertionIndex].indexedValues;
+        int valueIndex = entries[insertionIndex].size;  // We need to add 1 to size and also subtract 1 for 0-indexing
+        indexedValues[valueIndex].value = value;
+        indexedValues[valueIndex].size = size;
+
+        entries[insertionIndex].size += 1;
+    }
+
+    //entries[insertionIndex].value = value;
 
     index->size++;
 }
 
-struct GetResult get(struct Index *index, int key) {
+struct Entry get(struct Index *index, int key) {
     struct BSResult res = binarySearch(index, key);
-    struct GetResult getResult;
     if (res.found == TRUE) {
-        getResult.entries = &index->entries[res.index];
-        getResult.size = 1;
+        return index->entries[res.index];
     }
     else {
-        getResult.entries = NULL;
-        getResult.size = 0;
+        struct Entry emptyEntry;
+        emptyEntry.populated = FALSE;
+        emptyEntry.key = 0;
+        emptyEntry.size = 0;
+        emptyEntry.indexedValues = NULL;
+        return emptyEntry;
     }
-    return getResult;
 }
 
 

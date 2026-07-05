@@ -1,11 +1,16 @@
 #define TRUE 1
 #define FALSE 0
 
+struct IndexedValue {
+    void *value;
+    int size;
+};
+
 struct Entry {
     int populated;
     int key;
-    void *value;
     int size;
+    struct IndexedValue *indexedValues;
 };
 
 struct Index {
@@ -14,12 +19,7 @@ struct Index {
     int capacity;
 };
 
-struct GetResult {
-    struct Entry *entries;
-    int size;
-};
-
-struct GetResult get(struct Index *index, int key);
+struct Entry get(struct Index *index, int key);
 
 void init(struct Index *index, int initialCapacity);
 
