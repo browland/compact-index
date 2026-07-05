@@ -5,6 +5,27 @@
 #include <ctype.h>
 
 char * fileName = "./pg2701.txt";
+// init index
+struct SIndex sindex;
+
+// Simple key function
+static int naiveHash(char *str) {
+    int hash = 0;
+    int i = 0;
+    while(1) {
+        int c = str[i];
+        if(c == '\0') {
+            return hash;
+        }
+        hash += c;
+        i++;
+    }
+}
+
+void handleWord(char *word, int len) {
+    int key = naiveHash(word);
+    insert(&sindex, key, word, len);
+}
 
 void handleLine(char *line, int len) {
     //printf("Line read: %s with size %d\n", line, len);
@@ -37,6 +58,7 @@ void handleLine(char *line, int len) {
             char *wordCopy = strdup(wordBuff);
             // TODO index it
             printf("Extracted word %s\n", wordCopy);
+            handleWord(wordCopy, strlen(wordCopy));
 
             wordBuffPos = 0;
         }
@@ -57,9 +79,14 @@ int main() {
 
     printf("Opened OK: %s\n", fileName);
 
+
+    init(&sindex, 1000);
+
     while ((bytes_read = getline(&line, &len, file)) != -1) {
         handleLine(line, bytes_read);
     }
+
+    printIndex(&sindex);
 
     return 0;
 }

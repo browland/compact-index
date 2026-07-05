@@ -7,7 +7,7 @@ struct BSResult {
     int index;
 };
 
-static struct BSResult binarySearch(struct Index *index, int key) {
+static struct BSResult binarySearch(struct SIndex *index, int key) {
     if(index->size == 0) {
         struct BSResult result;
         result.found = FALSE;
@@ -104,18 +104,18 @@ static struct BSResult binarySearch(struct Index *index, int key) {
     }
 }
 
-void init(struct Index *index, int initialCapacity) {
+void init(struct SIndex *index, int initialCapacity) {
     struct Entry *entries = malloc(initialCapacity * sizeof(struct Entry));
     index->size = 0;
     index->entries = entries;
     index->capacity = initialCapacity;
 }
 
-void destroy(struct Index *index) {
+void destroy(struct SIndex *index) {
     free(index->entries);
 }
 
-void printIndex(struct Index *index) {
+void printIndex(struct SIndex *index) {
     printf("Index contents...\n");
     struct Entry *entries = index->entries;
     for (int i=0; i<index->size; i++) {
@@ -133,7 +133,7 @@ void printIndex(struct Index *index) {
 }
 
 
-static struct Entry *reallocate(struct Index *index) {
+static struct Entry *reallocate(struct SIndex *index) {
     // Create new dynamic array with double the size of existing
     int newCapacity = index->capacity * 2;
     struct Entry *newEntries = malloc(newCapacity * sizeof(struct Entry));
@@ -152,7 +152,7 @@ static struct Entry *reallocate(struct Index *index) {
     return NULL;
 }
 
-void insert(struct Index *index, int key, void *value, int size) {
+void insert(struct SIndex *index, int key, void *value, int size) {
     printf("Insert with key %d and value %s\n", key, (char*)value);
     struct BSResult result = binarySearch(index, key);
 
@@ -220,7 +220,7 @@ void insert(struct Index *index, int key, void *value, int size) {
     index->size++;
 }
 
-struct Entry get(struct Index *index, int key) {
+struct Entry get(struct SIndex *index, int key) {
     struct BSResult res = binarySearch(index, key);
     if (res.found == TRUE) {
         return index->entries[res.index];
