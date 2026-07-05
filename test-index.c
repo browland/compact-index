@@ -19,7 +19,8 @@ static int naiveHash(char *str) {
 
 int main() {
     // We control the lifetime of the index on the stack, so is automatically deallocated when main() terminates
-    // We pass the address of our struct into the index lib and it manages the internals.
+    // We pass the address of our struct into the index lib and it manages the internals.  This is perhaps not the best way as we need to manage the lifetime, especially with using
+    // strdup as we need to free before we return.
     // At compile time, the instructions to extend the stack are generated so `index` is fixed size (sizeof struct Index).  Any
     // growth in size is purely on the heap; the enum object on the stack only maintains addresses to the start of the dynamic array (in `index.entries`)
     // Arguably we shouldn't expose `index.entries` for this reason (use opaque struct/type via typedef) and enforce using `Index` variables as just a handle for calling functions
@@ -33,13 +34,14 @@ int main() {
         snprintf(buff, 5, "hi %d", i);
         char *copy = strdup(buff);
         printf("%s\n", copy);
-        insert(&index, naiveHash(copy), copy);
+        insert(&index, naiveHash(copy), copy, strlen(copy)+1);  // we add 1 to size as we should include null terminator since we're storing generic objects
     }
 
-    //char *value1 = "hi 2";
+    // test duplicate value
+    char *value1 = "hi 1";
     //char *value2 = "hi 4";
     //char *value3 = "hi 3";
-    //insert(&index, naiveHash(value1), value1);
+    insert(&index, naiveHash(value1), value1, strlen(value1)+1);
     //insert(&index, naiveHash(value2), value2);
     //insert(&index, naiveHash(value3), value3);
 

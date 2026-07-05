@@ -119,7 +119,7 @@ void printIndex(struct Index *index) {
     printf("Index contents...\n");
     struct Entry *entries = index->entries;
     for(int i=0; i<index->size; i++) {
-        printf("Key: %d, Value: %s\n", entries[i].key, (char*)(entries[i].value));
+        printf("Key: %d, Value: %s, Size: %d\n", entries[i].key, (char*)(entries[i].value), entries[i].size);
     }
 }
 
@@ -142,11 +142,10 @@ static struct Entry *reallocate(struct Index *index) {
     return NULL;
 }
 
-void insert(struct Index *index, int key, void *value) {
-    // TODO copying result onto the stack; an issue?
+void insert(struct Index *index, int key, void *value, int size) {
     struct BSResult result = binarySearch(index, key);
     if (result.found == TRUE) {
-        // for now we aren't handling duplicate keys
+        // TODO for now we aren't handling duplicate keys
         printf("ERROR: Returning early because we have a duplicate key (not yet handled)\n");
         return;
     }
@@ -168,6 +167,7 @@ void insert(struct Index *index, int key, void *value) {
                 entries[i+1].populated = TRUE;
                 entries[i+1].key = entries[i].key; 
                 entries[i+1].value = entries[i].value;
+                entries[i+1].size = entries[i].size;
                 // mark old slot as empty
                 entries[i].populated = FALSE;
             }
@@ -177,6 +177,7 @@ void insert(struct Index *index, int key, void *value) {
     entries[insertionIndex].populated = TRUE;
     entries[insertionIndex].value = value;
     entries[insertionIndex].key = key;
+    entries[insertionIndex].size = size;
 
     index->size++;
 }
