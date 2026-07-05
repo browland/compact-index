@@ -14,7 +14,12 @@ struct Index {
     int capacity;
 };
 
-void *get(struct Index *index, int key);
+struct GetResult {
+    struct Entry *entries;
+    int size;
+};
+
+struct GetResult get(struct Index *index, int key);
 
 void init(struct Index *index, int initialCapacity);
 

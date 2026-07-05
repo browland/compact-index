@@ -182,14 +182,18 @@ void insert(struct Index *index, int key, void *value, int size) {
     index->size++;
 }
 
-void *get(struct Index *index, int key) {
+struct GetResult get(struct Index *index, int key) {
     struct BSResult res = binarySearch(index, key);
+    struct GetResult getResult;
     if (res.found == TRUE) {
-        return index->entries[res.index].value;
+        getResult.entries = &index->entries[res.index];
+        getResult.size = 1;
     }
     else {
-        return NULL;
+        getResult.entries = NULL;
+        getResult.size = 0;
     }
+    return getResult;
 }
 
 

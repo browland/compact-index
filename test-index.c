@@ -50,13 +50,17 @@ int main() {
     //int key = naiveHash(value1);
     int key = naiveHash("hi 1");
 
-    void *result = get(&index, key);
-    if (result == NULL) {
+    struct GetResult result = get(&index, key);
+    if (result.entries == NULL) {
         printf("No match\n");
     }
     else {
-        char *val = (char*)result;
-        printf("Found value! %s\n", val);
+        printf("Size of results: %d\n", result.size);
+        for (int i=0; i<result.size; i++) {
+            struct Entry resEntry = result.entries[i];
+            char *val = (char*)resEntry.value;
+            printf("Result %d: %s\n", i, val);
+        }
     }
 
     destroy(&index);
