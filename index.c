@@ -155,7 +155,6 @@ void printIndex(struct Index *index) {
     }
 }
 
-
 static void reallocateEntries(struct Index *index) {
     // Create new dynamic array with double the size of existing
     int newCapacity = index->capacity * 2;
@@ -170,6 +169,14 @@ static void reallocateEntries(struct Index *index) {
     index->capacity = newCapacity;
 }
 
+void clearEntry(struct Entry *entry) {
+    entry->populated = FALSE;
+    entry->key = 0;
+    entry->size = 0;
+    entry->capacity = 0;
+    entry->indexedValues = NULL;
+}
+
 void slideEntriesIfCollision(struct Index *index, struct Entry *entries, int insertionIndex, int key) {
     // If the selected index is already populated with another value then we need to slide the values up to allow insertion of new value here
     if(entries[insertionIndex].populated == TRUE && key != entries[insertionIndex].key) {
@@ -178,78 +185,86 @@ void slideEntriesIfCollision(struct Index *index, struct Entry *entries, int ins
         for (int i=(index->capacity)-1; i>=insertionIndex; i--) {
             if (entries[i].populated == TRUE) {
                 // fill new slot
-                // TODO just copy the whole struct over?
-                entries[i+1].populated = TRUE;
-                entries[i+1].key = entries[i].key; 
-                entries[i+1].indexedValues = entries[i].indexedValues;
-                entries[i+1].size = entries[i].size;
-                entries[i+1].capacity = entries[i].capacity;
+                entries[i+1] = entries[i];
+
                 // mark old slot as empty
-                entries[i].populated = FALSE;
-                entries[i].key = 0;
-                entries[i].size = 0;
-                entries[i].capacity = 0;
-                entries[i].indexedValues = NULL;
+                clearEntry(&entries[i]);
             }
         }
     }
 }
 
-void insert(struct Index *index, int key, void *value, int size) {
-    struct BSResult result = binarySearch(index, key);
+struct IndexedValue *initIndexedValues(struct Entry *entries, int insertionIndex, int key) {
+    int initialCapacity = 10;
+    entries[insertionIndex].capacity = initialCapacity;
+    struct IndexedValue *indexedValues = (struct IndexedValue*)malloc(initialCapacity * sizeof(struct IndexedValue));
+    if(indexedValues == NULL) {
+        printf("ERROR: Failed to allocate indexedValues for entry %d !\n", key);
+        exit(1);
+    }
+    return indexedValues;
+}
 
+struct IndexedValue *reallocateIndexedValuesIfNeeded(struct Entry *entries, struct IndexedValue *indexedValues, int insertionIndex, int valueIndex, int key) {
+    // If we intend to insert new value at the last available index in the array, then reallocate, update the entry with the new pointer to indexedValues, and return it
+    if (valueIndex == entries[insertionIndex].capacity-1) {
+        int newCapacity = entries[insertionIndex].capacity*2;
+        indexedValues = realloc(indexedValues, newCapacity*sizeof(struct IndexedValue));
+        if (indexedValues == NULL) {
+            printf("ERROR: could not realloc indexed values for entry with key %d\n", key);
+            exit(1);
+        }
+        entries[insertionIndex].indexedValues = indexedValues;
+        entries[insertionIndex].capacity = newCapacity;
+    }
+    return indexedValues;
+}
+
+void insert(struct Index *index, int key, void *value, int size) {
+    // Get index of where values with this key should live
+    struct BSResult result = binarySearch(index, key);
+    int insertionIndex = result.index;
+
+    // Make room for this new entry if needed
     if (index->size == index->capacity) {
         reallocateEntries(index);
     }
 
-    int insertionIndex = result.index;
-
+    // array of all entries
     struct Entry *entries = index->entries;
 
+    // The index where we're going to insert may already have a value, and we're taking over that index.  In this case, slide higher entries up to make room.
     slideEntriesIfCollision(index, entries, insertionIndex, key);
+
+    if (entries[insertionIndex].populated == FALSE) {
+        index->size++;
+    }
 
     entries[insertionIndex].populated = TRUE;
     entries[insertionIndex].key = key;
 
-    // If this is the first value inserted with this key then we need to dynamically allocate
-    // storage for the values
+    // If this is the first value inserted with this key then we need to dynamically allocate storage for the values
     if (entries[insertionIndex].size == 0) {
-        int initialCapacity = 10;
-        entries[insertionIndex].capacity = initialCapacity;
-        struct IndexedValue *indexedValues = (struct IndexedValue*)malloc(initialCapacity * sizeof(struct IndexedValue));
-        if(indexedValues == NULL) {
-            printf("ERROR: Failed to allocate indexedValues for entry %d !\n", key);
-            exit(1);
-        }
+        struct IndexedValue *indexedValues = initIndexedValues(entries, insertionIndex, key);
         indexedValues[0].value = value;
         indexedValues[0].size = size;
 
         entries[insertionIndex].size = 1;
         entries[insertionIndex].indexedValues = indexedValues;
     }
+    // Otherwise we're appending this value onto existing indexedValues at this entry
     else {
         struct IndexedValue *indexedValues = entries[insertionIndex].indexedValues;
-        int valueIndex = entries[insertionIndex].size;  // We need to add 1 to size and also subtract 1 for 0-indexing
+        int valueIndex = entries[insertionIndex].size;  // We need to add 1 to current size (as we're inserting) but also subtract 1 for 0-indexing
         
         // Check if we need to reallocate indexedValues
-        if (valueIndex == entries[insertionIndex].capacity-1) {
-            int newCapacity = entries[insertionIndex].capacity*2;
-            indexedValues = realloc(indexedValues, newCapacity*sizeof(struct IndexedValue));
-            if (indexedValues == NULL) {
-                printf("ERROR: could not realloc indexed values for entry %d\n", key);
-                exit(1);
-            }
-            entries[insertionIndex].indexedValues = indexedValues;
-            entries[insertionIndex].capacity = newCapacity;
-        }
+        indexedValues = reallocateIndexedValuesIfNeeded(entries, indexedValues, insertionIndex, valueIndex, key);
 
         indexedValues[valueIndex].value = value;
         indexedValues[valueIndex].size = size;
 
-        entries[insertionIndex].size += 1;
+        entries[insertionIndex].size++;
     }
-
-    index->size++;
 }
 
 struct Entry get(struct Index *index, int key) {
@@ -266,5 +281,4 @@ struct Entry get(struct Index *index, int key) {
         return emptyEntry;
     }
 }
-
 

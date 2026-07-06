@@ -4,8 +4,12 @@
 #include "index.h"
 #include <ctype.h>
 
+/**
+ * Indexes all words in Moby Dick into an ordered index.
+ */
+
+// https://www.gutenberg.org/cache/epub/2701/pg2701.txt
 char * fileName = "mobydick/pg2701.txt";
-// init index
 struct Index sindex;
 
 // Simple key function
@@ -28,13 +32,11 @@ void handleWord(char *word, int len) {
 }
 
 void handleLine(char *line, int len) {
-    //printf("Line read: %s with size %d\n", line, len);
-
     char wordBuff[1000];
     int wordBuffPos = 0;
     for (int i=0; i<len; i++) {
         int c = line[i];
-        //printf("Read char %c\n", c);
+
         // DISCARD CHARS
         // TODO should just be an else clause
         if (c == '.' || c == ',' || c == '_' || c == '(' || c == ')' || c == '[' || c == ']') {  // don't collect punctuation as part of words
@@ -43,12 +45,10 @@ void handleLine(char *line, int len) {
         // WORD CHARS
         else if (c >= 'A' && c <= 'z') {
             c = tolower(c);
-            //printf("Detected word char %c (wordBuff: %s)\n", c, wordBuff);
             wordBuff[wordBuffPos] = c;
             wordBuffPos++;
         // WHITESPACE
         } else if (c == '\n' || c == '\0' || c == ' ') {
-            //printf("Detected whitespace (wordBuff: %s)\n", wordBuff);
             if (wordBuffPos == 0) {  // extra whitespace with no chars collected
                 continue;
             }
@@ -56,8 +56,6 @@ void handleLine(char *line, int len) {
             wordBuff[wordBuffPos] = '\0';    
 
             char *wordCopy = strdup(wordBuff);
-            // TODO index it
-            //printf("Extracted word %s\n", wordCopy);
             handleWord(wordCopy, strlen(wordCopy));
 
             wordBuffPos = 0;
@@ -76,9 +74,6 @@ int main() {
         printf("ERROR could not open %s\n", fileName);
         exit(1);
     }
-
-    //printf("Opened OK: %s\n", fileName);
-
 
     initIndex(&sindex, 1000);
 
