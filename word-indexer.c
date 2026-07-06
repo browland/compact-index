@@ -15,7 +15,6 @@ static int naiveHash(char *str) {
     while(1) {
         int c = str[i];
         if(c == '\0') {
-            printf("Hash of %s is %d\n", str, hash);
             return hash;
         }
         hash += c;
@@ -75,7 +74,7 @@ int main() {
     file = fopen(fileName, "r");
     if (!file) {
         printf("ERROR could not open %s\n", fileName);
-        return -1;
+        exit(1);
     }
 
     //printf("Opened OK: %s\n", fileName);

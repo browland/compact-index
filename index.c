@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "index.h"
 #include <string.h>
+#include <assert.h>
 
 struct BSResult {
     int found;
@@ -142,38 +143,31 @@ void printIndex(struct Index *index) {
             printf("\tValue: %s, Size: %d\n", (char*)(values[j].value), values[j].size);
         }
 
-        if (lastKey != -1 && lastKey > entries[i].key) {
-            printf("ERROR: keys out of order at index %d", i);
-        }
+        assert (lastKey == -1 || lastKey < entries[i].key);
         lastKey = entries[i].key;
     }
 }
 
 
-static struct Entry *reallocate(struct Index *index) {
+static void reallocateEntries(struct Index *index) {
     // Create new dynamic array with double the size of existing
     int newCapacity = index->capacity * 2;
-    struct Entry *newEntries = malloc(newCapacity * sizeof(struct Entry));
-
-    // Copy over elements
-    struct Entry *oldEntries = index->entries;
-    for (int i=0; i<index->size; i++) {
-        newEntries[i] = oldEntries[i];
+    struct Entry *newEntries = realloc(index->entries, newCapacity * sizeof(struct Entry));
+    if (newEntries == NULL) {
+        printf("ERROR: could not reallocate index->entries\n");
+        exit(1);
     }
-    
-    // Update index (index->size is already correct)
+
+    // Update index (index->size is already correct as we're not adding an entry right now)
     index->entries = newEntries;
     index->capacity = newCapacity;
-
-    // TODO return NULL?
-    return NULL;
 }
 
 void insert(struct Index *index, int key, void *value, int size) {
     struct BSResult result = binarySearch(index, key);
 
     if (index->size == index->capacity) {
-        reallocate(index);
+        reallocateEntries(index);
     }
 
     int insertionIndex = result.index;
@@ -214,6 +208,7 @@ void insert(struct Index *index, int key, void *value, int size) {
         struct IndexedValue *indexedValues = (struct IndexedValue*)malloc(initialCapacity * sizeof(struct IndexedValue));
         if(indexedValues == NULL) {
             printf("ERROR: Failed to allocate indexedValues for entry %d !\n", key);
+            exit(1);
         }
         indexedValues[0].value = value;
         indexedValues[0].size = size;
@@ -231,6 +226,7 @@ void insert(struct Index *index, int key, void *value, int size) {
             indexedValues = realloc(indexedValues, newCapacity*sizeof(struct IndexedValue));
             if (indexedValues == NULL) {
                 printf("ERROR: could not realloc indexed values for entry %d\n", key);
+                exit(1);
             }
             entries[insertionIndex].indexedValues = indexedValues;
             entries[insertionIndex].capacity = newCapacity;
