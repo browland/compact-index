@@ -10,6 +10,7 @@ struct Entry {
     int populated;
     int key;
     int size;
+    int capacity;
     struct IndexedValue *indexedValues;
 };
 

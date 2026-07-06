@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "index.h"
+#include <string.h>
 
 struct BSResult {
     int found;
@@ -24,10 +25,14 @@ static struct BSResult binarySearch(struct Index *index, int key) {
         // slide highIndex backwards until we hit a populated entry
         highIndex--;
     }
+
+    //printf("lowIndex: %d, highIndex: %d\n", lowIndex, highIndex);
     
     while(1) {
+        //printf("loop, lowIndex: %d, highIndex: %d\n", lowIndex, highIndex);
         // base case 1 (we end up with 1 index in our partition)
         if(lowIndex == highIndex) {
+            //printf("BC 1\n");
             // no need to calculate midpoint; we've landed on the last possible value
             struct Entry finalValue = index->entries[lowIndex];
             if (finalValue.key == key) {
@@ -47,6 +52,9 @@ static struct BSResult binarySearch(struct Index *index, int key) {
         // base case 2 (we end up with 2 indices in our partition)
         else if (lowIndex == highIndex-1) {
 
+            int lowKey = index->entries[lowIndex].key;
+            int highKey = index->entries[highIndex].key;
+
             // Look for match on either of the two entries
             if (key == index->entries[lowIndex].key) {
                 struct BSResult result;
@@ -60,7 +68,7 @@ static struct BSResult binarySearch(struct Index *index, int key) {
                 result.index = highIndex;
                 return result;
             }
-
+            // Otherwise, the key isn't found and we need to decide how the key should be ordered relative to the two indices
             // If the key we're looking for is higher than the highIndex, then it doesn't exist in the index and we need to insert it at highIndex+1 (which would incur moving the later elements if they exist)
             else if (key > index->entries[highIndex].key) {
                 struct BSResult result;
@@ -68,18 +76,13 @@ static struct BSResult binarySearch(struct Index *index, int key) {
                 result.index = highIndex + 1;
                 return result;
             }
-
-            // Otherwise, the key isn't found and we need to decide which index is closest as it will become the new owner
-            float lowDiff = abs(key - index->entries[lowIndex].key);
-            float highDiff = abs(index->entries[highIndex].key - key);
-
-            if(lowDiff < highDiff) {  // low index is closer, so use that
+            else if (key < index->entries[lowIndex].key) {
                 struct BSResult result;
                 result.found = FALSE;
                 result.index = lowIndex;
                 return result;
             }
-            else {  // high index is closer, so use that
+            else if (key > lowKey && key < highKey) {
                 struct BSResult result;
                 result.found = FALSE;
                 result.index = highIndex;
@@ -126,6 +129,7 @@ void destroy(struct Index *index) {
 void printIndex(struct Index *index) {
     printf("Index contents...\n");
     struct Entry *entries = index->entries;
+    int lastKey = -1;
     for (int i=0; i<index->size; i++) {
         struct Entry entry = index->entries[i];
         if (entry.populated == FALSE) {
@@ -137,6 +141,11 @@ void printIndex(struct Index *index) {
         for (int j=0; j<entry.size; j++) {
             printf("\tValue: %s, Size: %d\n", (char*)(values[j].value), values[j].size);
         }
+
+        if (lastKey != -1 && lastKey > entries[i].key) {
+            printf("ERROR: keys out of order at index %d", i);
+        }
+        lastKey = entries[i].key;
     }
 }
 
@@ -162,8 +171,6 @@ static struct Entry *reallocate(struct Index *index) {
 
 void insert(struct Index *index, int key, void *value, int size) {
     struct BSResult result = binarySearch(index, key);
-    printf("Insert with key %d and value [%s] allocated to index %d\n", key, (char*)value, result.index);
-
 
     if (index->size == index->capacity) {
         reallocate(index);
@@ -172,12 +179,6 @@ void insert(struct Index *index, int key, void *value, int size) {
     int insertionIndex = result.index;
 
     struct Entry *entries = index->entries;
-    // temp debug logging
-    printf("keys: ");
-    for (int k=0; k<index->size; k++) {
-        printf("%d, ", entries[k].key);
-    }
-    printf("\n");
 
     // If the selected index is already populated with another value then we need to slide the values up to allow insertion of new value here
     if(entries[insertionIndex].populated == TRUE && key!=entries[insertionIndex].key) {
@@ -191,8 +192,13 @@ void insert(struct Index *index, int key, void *value, int size) {
                 entries[i+1].key = entries[i].key; 
                 entries[i+1].indexedValues = entries[i].indexedValues;
                 entries[i+1].size = entries[i].size;
+                entries[i+1].capacity = entries[i].capacity;
                 // mark old slot as empty
                 entries[i].populated = FALSE;
+                entries[i].key = 0;
+                entries[i].size = 0;
+                entries[i].capacity = 0;
+                entries[i].indexedValues = NULL;
             }
         }
     }
@@ -203,14 +209,11 @@ void insert(struct Index *index, int key, void *value, int size) {
     // If this is the first value inserted with this key then we need to dynamically allocate
     // storage for the values
     if (entries[insertionIndex].size == 0) {
-        //printf("HERE 1\n");
-        //printf("about to malloc! (%lu bytes)\n", 10 * sizeof(struct IndexedValue));
-        struct IndexedValue *indexedValues = (struct IndexedValue*)malloc(10 * sizeof(struct IndexedValue));
-        if(indexedValues == 0) {
-            //printf("FAiled to allocate!\n");
-        }
-        else {
-            //printf("Allocated okay (%lu bytes)\n", 10 * sizeof(struct IndexedValue));
+        int initialCapacity = 10;
+        entries[insertionIndex].capacity = initialCapacity;
+        struct IndexedValue *indexedValues = (struct IndexedValue*)malloc(initialCapacity * sizeof(struct IndexedValue));
+        if(indexedValues == NULL) {
+            printf("ERROR: Failed to allocate indexedValues for entry %d !\n", key);
         }
         indexedValues[0].value = value;
         indexedValues[0].size = size;
@@ -219,18 +222,25 @@ void insert(struct Index *index, int key, void *value, int size) {
         entries[insertionIndex].indexedValues = indexedValues;
     }
     else {
-        //printf("HERE 2 (size is %d)\n", entries[insertionIndex].size);
-        // Need to append to existing array of IndexedValue
-        // TODO need a reallocate for this too!
         struct IndexedValue *indexedValues = entries[insertionIndex].indexedValues;
         int valueIndex = entries[insertionIndex].size;  // We need to add 1 to size and also subtract 1 for 0-indexing
+        
+        // Check if we need to reallocate indexedValues
+        if (valueIndex == entries[insertionIndex].capacity-1) {
+            int newCapacity = entries[insertionIndex].capacity*2;
+            indexedValues = realloc(indexedValues, newCapacity*sizeof(struct IndexedValue));
+            if (indexedValues == NULL) {
+                printf("ERROR: could not realloc indexed values for entry %d\n", key);
+            }
+            entries[insertionIndex].indexedValues = indexedValues;
+            entries[insertionIndex].capacity = newCapacity;
+        }
+
         indexedValues[valueIndex].value = value;
         indexedValues[valueIndex].size = size;
 
         entries[insertionIndex].size += 1;
     }
-
-    //entries[insertionIndex].value = value;
 
     index->size++;
 }

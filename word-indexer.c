@@ -4,7 +4,7 @@
 #include "index.h"
 #include <ctype.h>
 
-char * fileName = "./pg2701.txt";
+char * fileName = "mobydick/pg2701.txt";
 // init index
 struct Index sindex;
 
@@ -15,6 +15,7 @@ static int naiveHash(char *str) {
     while(1) {
         int c = str[i];
         if(c == '\0') {
+            printf("Hash of %s is %d\n", str, hash);
             return hash;
         }
         hash += c;
