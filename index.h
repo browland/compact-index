@@ -22,7 +22,7 @@ struct Index {
 
 struct Entry get(struct Index *index, int key);
 
-void init(struct Index *index, int initialCapacity);
+void initIndex(struct Index *index, int initialCapacity);
 
 void destroyIndex(struct Index *index);
 

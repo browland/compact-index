@@ -26,7 +26,7 @@ int main() {
     // Arguably we shouldn't expose `index.entries` for this reason (use opaque struct/type via typedef) and enforce using `Index` variables as just a handle for calling functions
     // (as we already are)..
     struct Index index;
-    init(&index, 3);
+    initIndex(&index, 3);
 
     // test reallocate
     char buff[5];

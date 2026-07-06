@@ -20,69 +20,70 @@ static struct BSResult binarySearch(struct Index *index, int key) {
     int lowIndex = 0;
     int highIndex = index->size-1;
     //
-    // fix bug where we consider the empty elements at the end as part of our partition; should never be under consideration
-    // We know there's at least one element as we check that at the start of insert()
+    // In order to calculate low and high offsets of our entries, we should never consider any empty elements at the end.
+    // We know there's at least one element as we've already checked for empty above.
     while (index->entries[highIndex].populated == FALSE) {
         // slide highIndex backwards until we hit a populated entry
         highIndex--;
     }
 
-    //printf("lowIndex: %d, highIndex: %d\n", lowIndex, highIndex);
-    
+    // Do binary search, considering a smaller range each loop
     while(1) {
-        //printf("loop, lowIndex: %d, highIndex: %d\n", lowIndex, highIndex);
         // base case 1 (we end up with 1 index in our partition)
         if(lowIndex == highIndex) {
-            //printf("BC 1\n");
             // no need to calculate midpoint; we've landed on the last possible value
-            struct Entry finalValue = index->entries[lowIndex];
-            if (finalValue.key == key) {
+            struct Entry bestEntry = index->entries[lowIndex];
+            if (bestEntry.key == key) {
                 struct BSResult result;
                 result.found = TRUE;
                 result.index = lowIndex;
                 return result;
             }
             else {
-                int insertionIndex = finalValue.key > key ? lowIndex : lowIndex + 1;
+                int insertionIndex = bestEntry.key > key ? lowIndex : lowIndex + 1;
                 struct BSResult result;
                 result.found = FALSE;
                 result.index = insertionIndex;
                 return result;
             }
         }
-        // base case 2 (we end up with 2 indices in our partition)
+        // base case 2 (we end up with 2 indices in our partition).
+        // TODO Rather than treating this as a base case, maybe we could consider the midpoint as one of the two elements, and then on the next loop we'd have only 1 element and can move logic into that case
         else if (lowIndex == highIndex-1) {
 
             int lowKey = index->entries[lowIndex].key;
             int highKey = index->entries[highIndex].key;
 
-            // Look for match on either of the two entries
+            // Does the key match the lowIndex entry?
             if (key == index->entries[lowIndex].key) {
                 struct BSResult result;
                 result.found = TRUE;
                 result.index = lowIndex;
                 return result;
             }
+            // Does the key match the highIndex entry?
             else if (key == index->entries[highIndex].key) {
                 struct BSResult result;
                 result.found = TRUE;
                 result.index = highIndex;
                 return result;
             }
-            // Otherwise, the key isn't found and we need to decide how the key should be ordered relative to the two indices
-            // If the key we're looking for is higher than the highIndex, then it doesn't exist in the index and we need to insert it at highIndex+1 (which would incur moving the later elements if they exist)
+            // The key isn't found - the caller may be inserting a new key, so we need to decide on the best index where the key would live, relative to the keys at the two remaining indices.
+            // Is the key we're looking for higher than the highIndex?  If so, then it should live at highIndex+1 (and entries at or above this index would get moved up at a later stage).
             else if (key > index->entries[highIndex].key) {
                 struct BSResult result;
                 result.found = FALSE;
                 result.index = highIndex + 1;
                 return result;
             }
+            // Is the key we're looking for lower than the lowIndex?  If so, then it should live at lowIndex (the key already there would get moved up at a later stage).
             else if (key < index->entries[lowIndex].key) {
                 struct BSResult result;
                 result.found = FALSE;
                 result.index = lowIndex;
                 return result;
             }
+            // Is the key between the keys at low and high index?
             else if (key > lowKey && key < highKey) {
                 struct BSResult result;
                 result.found = FALSE;
@@ -92,11 +93,13 @@ static struct BSResult binarySearch(struct Index *index, int key) {
         }
 
 
-        // Otherwise we have more than 1 or 2 elements in this partition so we pick a midpoint and repeat with the appropriate partition wrt that midpoint
+        // We still have more than 1 or 2 elements in this partition, so start setting up the next partition by picking the midpoint index
         int midIndex = lowIndex + (highIndex-lowIndex) / 2;  
         struct Entry midValue = index->entries[midIndex];
 
-        // We've picked our midpoint so check 3 things for a match: the midpoint itself, the low partition and the high partition
+        // Save time by checking whether the entry at the midpoint is the key we're looking for
+        // TODO this probably results in redundant code; means some of the checks we do at the top of the next loop are redundant?
+        // But we'd need to ensure we include the midpoint index in the next partition if/when we fix this
         if (midValue.key == key) {
             struct BSResult result;
             result.found = TRUE;
@@ -116,7 +119,7 @@ static struct BSResult binarySearch(struct Index *index, int key) {
     }
 }
 
-void init(struct Index *index, int initialCapacity) {
+void initIndex(struct Index *index, int initialCapacity) {
     struct Entry *entries = malloc(initialCapacity * sizeof(struct Entry));
     index->size = 0;
     index->entries = entries;
@@ -134,6 +137,7 @@ void printIndex(struct Index *index) {
     printf("Index contents...\n");
     struct Entry *entries = index->entries;
     int lastKey = -1;
+
     for (int i=0; i<index->size; i++) {
         struct Entry entry = index->entries[i];
         if (entry.populated == FALSE) {
@@ -166,19 +170,9 @@ static void reallocateEntries(struct Index *index) {
     index->capacity = newCapacity;
 }
 
-void insert(struct Index *index, int key, void *value, int size) {
-    struct BSResult result = binarySearch(index, key);
-
-    if (index->size == index->capacity) {
-        reallocateEntries(index);
-    }
-
-    int insertionIndex = result.index;
-
-    struct Entry *entries = index->entries;
-
+void slideEntriesIfCollision(struct Index *index, struct Entry *entries, int insertionIndex, int key) {
     // If the selected index is already populated with another value then we need to slide the values up to allow insertion of new value here
-    if(entries[insertionIndex].populated == TRUE && key!=entries[insertionIndex].key) {
+    if(entries[insertionIndex].populated == TRUE && key != entries[insertionIndex].key) {
         // Shunt entries at the insertion index or higher, up by one
         // We need to do this in reverse order to avoid clobbering the entry above this one (if we did it in increasing index order)
         for (int i=(index->capacity)-1; i>=insertionIndex; i--) {
@@ -199,6 +193,20 @@ void insert(struct Index *index, int key, void *value, int size) {
             }
         }
     }
+}
+
+void insert(struct Index *index, int key, void *value, int size) {
+    struct BSResult result = binarySearch(index, key);
+
+    if (index->size == index->capacity) {
+        reallocateEntries(index);
+    }
+
+    int insertionIndex = result.index;
+
+    struct Entry *entries = index->entries;
+
+    slideEntriesIfCollision(index, entries, insertionIndex, key);
 
     entries[insertionIndex].populated = TRUE;
     entries[insertionIndex].key = key;

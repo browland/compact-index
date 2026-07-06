@@ -80,7 +80,7 @@ int main() {
     //printf("Opened OK: %s\n", fileName);
 
 
-    init(&sindex, 1000);
+    initIndex(&sindex, 1000);
 
     while ((bytes_read = getline(&line, &len, file)) != -1) {
         handleLine(line, bytes_read);
