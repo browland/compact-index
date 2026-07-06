@@ -123,7 +123,10 @@ void init(struct Index *index, int initialCapacity) {
     index->capacity = initialCapacity;
 }
 
-void destroy(struct Index *index) {
+void destroyIndex(struct Index *index) {
+    for (int i=0; i<index->size; i++) {
+        free(index->entries[i].indexedValues);
+    }
     free(index->entries);
 }
 

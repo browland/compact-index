@@ -24,7 +24,7 @@ struct Entry get(struct Index *index, int key);
 
 void init(struct Index *index, int initialCapacity);
 
-void destroy(struct Index *index);
+void destroyIndex(struct Index *index);
 
 void printIndex(struct Index *index);
 

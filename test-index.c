@@ -62,7 +62,7 @@ int main() {
         }
     }
 
-    destroy(&index);
+    destroyIndex(&index);
 
     return 0;
 }

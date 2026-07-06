@@ -87,6 +87,7 @@ int main() {
     }
 
     printIndex(&sindex);
+    destroyIndex(&sindex);
 
     return 0;
 }
